@@ -1,243 +1,615 @@
-// Tez
 import { profile, countView, getPresence, getFavorites } from './api.js';
 
-const $ = selector => document.querySelector(selector);
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const icons = new Set(['discord','x','telegram','github','steam','roblox','spotify','eye','globe','chevron','code','clock','headphones','disc','gamepad']);
-const icon = name => {
-  if (!icons.has(name)) return '';
-  const sprite = name === 'gamepad' ? 'gamepad' : 'icons';
-  return '<svg aria-hidden="true"><use href="./media/' + sprite + '.svg#' + name + '"></use></svg>';
-};
-const el = (tag, text, className) => {
+const POLL_INTERVAL_MS = 4_000;
+const TICK_INTERVAL_MS = 1_000;
+const MINUTE_MS = 60_000;
+const SCROLL_DURATION_MS = 640;
+const WHEEL_GESTURE_MS = 120;
+const SAO_PAULO = 'America/Sao_Paulo';
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const ICON_NAMES = new Set([
+  'discord', 'x', 'telegram', 'github', 'steam', 'roblox', 'spotify',
+  'eye', 'globe', 'chevron', 'code', 'clock', 'headphones', 'disc', 'gamepad',
+]);
+
+const TRACK_ID = /^[a-z\d]{22}$/i;
+const SPOTIFY_TRACK_PATH = /^\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?track\/[a-z\d]{22}$/i;
+const FIRST_PAGE_KEYS = new Set(['ArrowUp', 'PageUp', 'Home']);
+const SECOND_PAGE_KEYS = new Set(['ArrowDown', 'PageDown', 'End']);
+const PRESENCE_STATUS = new Map([
+  ['setup', 'Discord not linked'],
+  ['error', 'Activity unavailable'],
+]);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const select = selector => document.querySelector(selector);
+
+function element(tag, { text, className } = {}) {
   const node = document.createElement(tag);
   if (text != null) node.textContent = text;
   if (className) node.className = className;
   return node;
-};
-function external(node, url) {
-  node.href = url; node.target = '_blank'; node.rel = 'noopener noreferrer';
-}
-function iconNode(name) {
-  const node = el('i'); node.innerHTML = icon(name); return node;
 }
 
-function renderProfile() {
+function createIcon(name) {
+  if (!ICON_NAMES.has(name)) return null;
+
+  const sprite = name === 'gamepad' ? 'gamepad' : 'icons';
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  const use = document.createElementNS(SVG_NS, 'use');
+
+  svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', './media/' + sprite + '.svg#' + name);
+  svg.append(use);
+  return svg;
+}
+
+function iconWrapper(name) {
+  const wrapper = element('i');
+  const svg = createIcon(name);
+  if (svg) wrapper.append(svg);
+  return wrapper;
+}
+
+function externalLink(link, url) {
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+}
+
+function httpsUrl(value) {
+  if (typeof value !== 'string' || !/^https:\/\//i.test(value)) return null;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderProfile(socials, notice) {
   document.title = profile.nickname;
-  document.querySelectorAll('[data-nick]').forEach(n => n.textContent = profile.nickname);
+  for (const node of document.querySelectorAll('[data-nick]')) {
+    node.textContent = profile.nickname;
+  }
+
   let noticeTimer;
-  for(const [name, url] of Object.entries(profile.socials)){
-    const active = /^https:\/\//i.test(url);
-    const item = el(active ? 'a' : 'button', null, 'social');
-    item.append(iconNode(name.toLowerCase()));
+  const links = Object.entries(profile.socials).map(([name, value]) => {
+    const url = httpsUrl(value);
+    const item = element(url ? 'a' : 'button', { className: 'social' });
+    item.append(iconWrapper(name.toLowerCase()));
     item.setAttribute('aria-label', name);
     item.title = name;
-    if(active) external(item,url);
-    else item.onclick = () => {
-      const notice = $('#notice'); notice.textContent = name+' profile not linked.'; notice.hidden=false;
-      clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.hidden=true,2700);
-    };
-    $('#socials').append(item);
-  }
-}
-const br = 'America/Sao_Paulo';
-const formatter = (opts, zone) => new Intl.DateTimeFormat('en-US',{...opts,timeZone:zone});
-const timeOpts = {hour:'2-digit',minute:'2-digit',hourCycle:'h23'};
-const brClock = formatter({...timeOpts, second:'2-digit'},br);
-const readerClock = formatter(timeOpts);
-const dateFmt = new Intl.DateTimeFormat("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:br});
-function updateClocks() {
-  const now = new Date(), here = readerClock.format(now);
-  const digits = s => s.split(':').slice(0,2).map(Number);
-  const [h,m] = digits(brClock.format(now));
-  // Use the date as well so the offset is correct across midnight.
-  const parts = new Intl.DateTimeFormat('en-US',{timeZone:br,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(now);
-  const date = Object.fromEntries(parts.map(p=>[p.type,p.value]));
-  const brWall = Date.UTC(+date.year,+date.month-1,+date.day,h,m);
-  const localWall = Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours(),now.getMinutes());
-  const diff = Math.round((localWall-brWall)/60000), absolute = Math.abs(diff);
-  $('#br-time').textContent=brClock.format(now); $('#local-time').textContent=here;
-  $('#date').textContent=dateFmt.format(now);
-  $('#diff').textContent=diff === 0 ? '' : '('+(diff<0?'-':diff>0?'+':'')+Math.floor(absolute/60)+'h'+(absolute%60?String(absolute%60).padStart(2,'0'):'')+')';
+
+    if (url) {
+      externalLink(item, url.href);
+    } else {
+      item.type = 'button';
+      item.addEventListener('click', () => {
+        notice.textContent = name + ' profile not linked.';
+        notice.hidden = false;
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => {
+          notice.hidden = true;
+        }, 2_700);
+      });
+    }
+
+    return item;
+  });
+
+  socials.append(...links);
 }
 
-let trackTime, lastPresence, lastFavorites;
-const mmss = ms => Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
-function tickTrack() {
-  if (!trackTime) return;
-  const {start,end}=trackTime, elapsed=Math.min(end-start,Math.max(0,Date.now()-start));
-  $('#elapsed').textContent=mmss(elapsed); $('#bar').value=elapsed;
-}
-function activityCard({track, activity} = {}, state) {
-  const clickable = track && /^[A-Za-z0-9]{22}$/.test(track.track_id);
-  const card = el(clickable ? 'a' : 'div', null, 'track-current');
-  if (clickable) external(card, 'https://open.spotify.com/track/' + track.track_id);
+function formatOffset(minutes) {
+  if (!minutes) return '';
 
-  const icon = iconNode(activity && [0, 5].includes(activity.type) ? 'gamepad' : 'headphones');
-  card.append(icon);
-  if (track && /^https:\/\//.test(track.album_art_url)) {
-    const cover = el('img', null, 'cover-current');
+  const absolute = Math.abs(minutes);
+  const hours = Math.floor(absolute / 60);
+  const remainder = absolute % 60;
+  const suffix = remainder ? String(remainder).padStart(2, '0') : '';
+
+  return '(' + (minutes < 0 ? '-' : '+') + hours + 'h' + suffix + ')';
+}
+
+function setupClocks({ brTime, localTime, date, difference }) {
+  const timeOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+  const brClock = new Intl.DateTimeFormat('en-US', {
+    ...timeOptions,
+    second: '2-digit',
+    timeZone: SAO_PAULO,
+  });
+  const localClock = new Intl.DateTimeFormat('en-US', timeOptions);
+  const brDate = new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: SAO_PAULO,
+  });
+  const brWallClock = new Intl.DateTimeFormat('en-US', {
+    ...timeOptions,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    timeZone: SAO_PAULO,
+  });
+
+  let lastMinute;
+
+  return function updateClocks(now) {
+    brTime.textContent = brClock.format(now);
+
+    const minute = Math.floor(now.getTime() / MINUTE_MS);
+    if (minute === lastMinute) return;
+    lastMinute = minute;
+
+    const parts = Object.fromEntries(
+      brWallClock.formatToParts(now).map(({ type, value }) => [type, Number(value)]),
+    );
+    const brWall = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+    const localWall = Date.UTC(
+      now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(),
+    );
+
+    localTime.textContent = localClock.format(now);
+    date.textContent = brDate.format(now);
+    difference.textContent = formatOffset((localWall - brWall) / MINUTE_MS);
+  };
+}
+
+function formatDuration(ms) {
+  const seconds = Math.floor(ms / 1_000);
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function createTrackProgress(timestamps) {
+  if (timestamps?.start == null || timestamps.end == null) return null;
+
+  const start = Number(timestamps.start);
+  const end = Number(timestamps.end);
+  const duration = end - start;
+  if (!Number.isFinite(duration) || duration <= 0) return null;
+
+  const view = element('div', { className: 'progress' });
+  const elapsed = element('span', { className: 'track-elapsed' });
+  const bar = element('progress', { className: 'track-bar' });
+  bar.max = duration;
+  bar.value = 0;
+  bar.setAttribute('aria-label', 'Track progress');
+  view.append(elapsed, bar, element('span', { text: formatDuration(duration) }));
+
+  return { view, elapsed, bar, start, duration };
+}
+
+function createActivityCard({ track, activity } = {}, state) {
+  const trackId = track?.track_id;
+  const hasLink = typeof trackId === 'string' && TRACK_ID.test(trackId);
+  const card = element(hasLink ? 'a' : 'div', { className: 'track-current' });
+  if (hasLink) externalLink(card, 'https://open.spotify.com/track/' + trackId);
+
+  const isPlaying = activity?.type === 0 || activity?.type === 5;
+  const fallback = iconWrapper(isPlaying ? 'gamepad' : 'headphones');
+  card.append(fallback);
+
+  const coverUrl = httpsUrl(track?.album_art_url);
+  if (coverUrl) {
+    const cover = element('img', { className: 'cover-current' });
     cover.alt = '';
-    cover.onload = () => icon.replaceWith(cover);
-    cover.src = track.album_art_url;
+    cover.addEventListener('load', () => fallback.replaceWith(cover), { once: true });
+    cover.src = coverUrl.href;
   }
 
-  const status = {setup:'Discord not linked', error:'Activity unavailable'};
-  const title = track?.song ?? activity?.name ?? status[state] ?? 'No activity';
+  const title = track?.song ?? activity?.name ?? PRESENCE_STATUS.get(state) ?? 'No activity';
   const detail = track
     ? [track.artist, track.album].filter(Boolean).join(' · ')
     : activity?.details;
-  const info = el('div');
-  info.append(el('strong', title));
-  if (detail) info.append(el('small', detail));
+
+  const info = element('div');
+  info.append(element('strong', { text: title }));
+  if (detail) info.append(element('small', { text: detail }));
   card.append(info);
 
-  if (track?.timestamps?.end > track?.timestamps?.start) {
-    trackTime = track.timestamps;
-    const progress = el('div', null, 'progress');
-    const elapsed = el('span');
-    const bar = el('progress');
-    elapsed.id = 'elapsed';
-    bar.id = 'bar';
-    bar.max = trackTime.end - trackTime.start;
-    bar.setAttribute('aria-label', 'Track progress');
-    progress.append(elapsed, bar, el('span', mmss(bar.max)));
-    card.append(progress);
-  }
-  return card;
+  const progress = createTrackProgress(track?.timestamps);
+  if (progress) card.append(progress.view);
+
+  return { card, progress };
 }
 
-function renderPresence(data) {
-  const key = JSON.stringify(data);
-  if (key === lastPresence) return;
-  lastPresence = key;
-  trackTime = null;
-  const cards = data.activities?.map(item => activityCard(item, data.state)) ?? [];
-  document.querySelector('#presence').replaceChildren(...(cards.length ? cards : [activityCard(undefined, data.state)]));
-  tickTrack();
+function setupPresence(container) {
+  let signature;
+  let activeTracks = [];
+
+  function updateProgress(now) {
+    for (const { start, duration, elapsed, bar } of activeTracks) {
+      const position = Math.min(duration, Math.max(0, now - start));
+      const label = formatDuration(position);
+      if (elapsed.textContent !== label) elapsed.textContent = label;
+      if (bar.value !== position) bar.value = position;
+    }
+  }
+
+  function render(data) {
+    const nextSignature = JSON.stringify(data);
+    if (nextSignature === signature) return;
+
+    const activities = data.activities?.length ? data.activities : [undefined];
+    const cards = [];
+    const nextTracks = [];
+
+    for (const activity of activities) {
+      const { card, progress } = createActivityCard(activity, data.state);
+      cards.push(card);
+      if (progress) nextTracks.push(progress);
+    }
+
+    // Preserve the existing CSS hooks on the first timed card.
+    if (nextTracks.length) {
+      nextTracks[0].elapsed.id = 'elapsed';
+      nextTracks[0].bar.id = 'bar';
+    }
+
+    container.replaceChildren(...cards);
+    activeTracks = nextTracks;
+    signature = nextSignature;
+    updateProgress(Date.now());
+  }
+
+  return { render, updateProgress };
 }
+
+function createFavoriteCard(track, url) {
+  const link = element('a', { className: 'favorite' });
+  externalLink(link, url.href);
+  link.title = track.title + '   ' + track.artist;
+
+  const image = element('img');
+  image.alt = '';
+  image.addEventListener('error', () => {
+    image.src = './media/record.svg';
+  }, { once: true });
+  image.src = track.cover || './media/record.svg';
+
+  const tile = element('div', { className: 'favorite-tile' });
+  tile.append(
+    image,
+    element('strong', { text: track.title }),
+    element('small', { text: track.artist }),
+  );
+  link.append(tile);
+  return link;
+}
+
+function setupFavorites(container) {
+  let signature;
+
+  function render(tracks) {
+    const nextSignature = JSON.stringify(tracks);
+    if (nextSignature === signature) return;
+
+    const cards = [];
+    for (const track of tracks) {
+      const url = httpsUrl(track.url);
+      if (
+        url?.origin === 'https://open.spotify.com' &&
+        !url.username && !url.password &&
+        SPOTIFY_TRACK_PATH.test(url.pathname)
+      ) {
+        cards.push(createFavoriteCard(track, url));
+      }
+    }
+
+    container.replaceChildren(...cards);
+    signature = nextSignature;
+  }
+
+  function showError() {
+    if (signature === undefined) container.textContent = 'Favorites unavailable.';
+  }
+
+  return { render, showError };
+}
+
+function poll(load, render, onError) {
+  let pending = false;
+
+  async function run() {
+    if (pending || document.hidden) return;
+    pending = true;
+
+    try {
+      render(await load());
+    } catch {
+      onError();
+    } finally {
+      pending = false;
+    }
+  }
+
+  void run();
+  setInterval(run, POLL_INTERVAL_MS);
+  document.addEventListener('visibilitychange', run);
+}
+
 function enableTilt(surface) {
-  surface.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || reduced.matches) return;
-    const rect = surface.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width - .5) * 28;
-    const y = ((event.clientY - rect.top) / rect.height - .5) * -28;
+  let frame = null;
+  let pointerX;
+  let pointerY;
+
+  function reset() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    surface.style.removeProperty('--rx');
+    surface.style.removeProperty('--ry');
+  }
+
+  function updateTilt() {
+    frame = null;
+    if (reducedMotion.matches) return;
+
+    const { top, left, width, height } = surface.getBoundingClientRect();
+    if (!width || !height) return;
+
+    const x = ((pointerX - left) / width - 0.5) * 28;
+    const y = ((pointerY - top) / height - 0.5) * -28;
     surface.style.setProperty('--rx', y + 'deg');
     surface.style.setProperty('--ry', x + 'deg');
-  });
-  for (const eventName of ['pointerleave', 'pointercancel']) {
-    surface.addEventListener(eventName, () => {
-      surface.style.removeProperty('--rx');
-      surface.style.removeProperty('--ry');
-    });
   }
+
+  surface.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || reducedMotion.matches) return;
+
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    if (frame === null) frame = requestAnimationFrame(updateTilt);
+  });
+
+  surface.addEventListener('pointerleave', reset);
+  surface.addEventListener('pointercancel', reset);
+  reducedMotion.addEventListener('change', reset);
 }
 
-function renderFavorites(tracks) {
-  const signature=JSON.stringify(tracks);
-  if(signature===lastFavorites)return;
-  lastFavorites=signature;
-  const cards=tracks.filter(t=>/^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?track\/[a-zA-Z0-9]{22}(?:[?#]|$)/i.test(t.url)).map(track=>{
-    const a=el('a',null,'favorite');external(a,track.url);a.title=track.title+'   '+track.artist;
-    const img=el('img');img.alt='';img.src=track.cover;
-    img.onerror=()=>{img.onerror=null;img.src='./media/record.svg'};
-    const tile=el('div',null,'favorite-tile');
-    tile.append(img,el('strong',track.title),el('small',track.artist));
-    a.append(tile);return a;
-  });
-  $('#favorites').replaceChildren(...cards);
-}
-function poll(task) {
-  let busy=false;
-  async function run() {
-    if(busy || document.hidden)return;
-    busy=true;try{await task()}finally{busy=false}
-  }
-  run();setInterval(run,4000);document.addEventListener('visibilitychange',run);
-}
+function setupPages(pages) {
+  if (!pages) return;
 
-function setupPages() {
-  const pages=$('#pages'),sections=[...document.querySelectorAll('.screen')],dots=[...document.querySelectorAll('.dots a')];
-  let frame = 0;
-  let target = null;
+  const sections = [...document.querySelectorAll('.screen')];
+  const dots = [...document.querySelectorAll('.dots a')];
+  if (!sections.length) return;
+
+  let frame = null;
+  let targetIndex = null;
   let lastWheel = -Infinity;
-  const stop = () => {
+
+  function stop() {
+    if (frame === null) return;
+
     cancelAnimationFrame(frame);
-    target = null;
+    frame = null;
+    targetIndex = null;
     pages.style.scrollSnapType = '';
-  };
+  }
+
   function go(index) {
-    if (target === index) return;
+    const section = sections[index];
+    if (!section || targetIndex === index) return;
+
     stop();
     const start = pages.scrollTop;
-    const end = sections[index].offsetTop;
-    if (reduced.matches || Math.abs(end - start) < 1) {
+    const end = section.offsetTop;
+
+    if (reducedMotion.matches || Math.abs(end - start) < 1) {
       pages.scrollTop = end;
       return;
     }
-    target = index;
+
+    targetIndex = index;
     pages.style.scrollSnapType = 'none';
     const begin = performance.now();
+
     function step(now) {
-      const t = Math.min(1, (now - begin) / 640);
-      const progress = 1 - (1 - t) ** 3;
-      pages.scrollTop = start + (end - start) * progress;
-      if (t < 1) frame = requestAnimationFrame(step);
+      const time = Math.min(1, (now - begin) / SCROLL_DURATION_MS);
+      const eased = 1 - (1 - time) ** 3;
+      pages.scrollTop = start + (end - start) * eased;
+
+      if (time < 1) frame = requestAnimationFrame(step);
       else stop();
     }
+
     frame = requestAnimationFrame(step);
   }
-  document.querySelector(".scroll-hint").onclick = event => { event.preventDefault(); go(1); };
-  function syncHints(){ sections.forEach(section => section.toggleAttribute('data-resting', Math.abs(pages.scrollTop-section.offsetTop)<8)); }
-  pages.addEventListener('scroll',syncHints,{passive:true}); syncHints();
-  dots.forEach((dot, index) => {
-    dot.onclick = event => { event.preventDefault(); go(index); };
-  });
+
+  function bindNavigation(link, index) {
+    if (!link || !sections[index]) return;
+
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      go(index);
+    });
+  }
+
+  bindNavigation(select('.scroll-hint'), 1);
+  dots.forEach(bindNavigation);
+
+  function syncHints() {
+    const top = pages.scrollTop;
+    for (const section of sections) {
+      section.toggleAttribute('data-resting', Math.abs(top - section.offsetTop) < 8);
+    }
+  }
+
+  pages.addEventListener('scroll', syncHints, { passive: true });
+  syncHints();
+
   pages.addEventListener('wheel', event => {
-    if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY) return;
+    if (sections.length < 2 || event.ctrlKey || !event.deltaY ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+
     if (sections.some(section => section.offsetHeight > pages.clientHeight + 2)) return;
+
     event.preventDefault();
+
     const now = performance.now();
-    const freshGesture = now - lastWheel > 120;
+    const freshGesture = now - lastWheel > WHEEL_GESTURE_MS;
     lastWheel = now;
     if (freshGesture) go(event.deltaY > 0 ? 1 : 0);
   }, { passive: false });
+
   pages.addEventListener('touchstart', stop, { passive: true });
-  document.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const index = { ArrowDown: 1, PageDown: 1, End: 1, ArrowUp: 0, PageUp: 0, Home: 0 }[event.key];
-    if (index !== undefined) { event.preventDefault(); go(index); }
+  reducedMotion.addEventListener('change', () => {
+    if (!reducedMotion.matches || targetIndex === null) return;
+
+    const index = targetIndex;
+    stop();
+    go(index);
   });
-  const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){
-    dots.forEach((a,i)=>{if(sections[i]===entry.target)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  }},{root:pages,threshold:.55});sections.forEach(s=>observer.observe(s));
-  if(location.hash==='#musica')go(1);
-}
 
-function setupMedia() {
-  const video=$('#landscape'),audio=$('#ambience');
-  function motion(){if(reduced.matches || document.hidden){video.pause();return}
-    if(!video.getAttribute('src'))return;
-    video.play().catch(()=>{});
+  document.addEventListener('keydown', event => {
+    const source = event.target;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+        (source instanceof HTMLElement && (
+          source.isContentEditable || source.closest('input, textarea, select, [role="textbox"]')
+        ))) return;
+
+    let index;
+    if (FIRST_PAGE_KEYS.has(event.key)) index = 0;
+    else if (SECOND_PAGE_KEYS.has(event.key)) index = 1;
+    else return;
+
+    if (!sections[index]) return;
+    event.preventDefault();
+    go(index);
+  });
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+
+        dots.forEach((dot, index) => {
+          if (sections[index] === entry.target) dot.setAttribute('aria-current', 'page');
+          else dot.removeAttribute('aria-current');
+        });
+      }
+    }, { root: pages, threshold: 0.55 });
+
+    sections.forEach(section => observer.observe(section));
   }
-  fetch(profile.backgroundVideo, { method: 'HEAD' }).then(response => { if (response.ok) { video.src = profile.backgroundVideo; motion(); } }).catch(() => {});
-  reduced.addEventListener('change',motion);document.addEventListener('visibilitychange',motion);
-  fetch(profile.backgroundAudio, { method: 'HEAD' }).then(response => { if (response.ok) { audio.src = profile.backgroundAudio; unlock(); } }).catch(() => {});
-  audio.volume = .28;
-  function unlock(){if(!audio.getAttribute('src'))return;audio.play().then(()=>{document.removeEventListener('pointerdown',unlock);document.removeEventListener('keydown',unlock)}).catch(()=>{})}
-  document.addEventListener('pointerdown',unlock);document.addEventListener('keydown',unlock);
+
+  if (location.hash === '#musica') go(1);
 }
 
-async function start() {
-  const response=await fetch('./page.html');
-  if (!response.ok) throw new Error('Page unavailable');
-  $('#app').innerHTML=await response.text();$('#app').setAttribute('aria-busy','false');
-  document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=icon(n.dataset.icon));
-  renderProfile();updateClocks();setInterval(()=>{updateClocks();tickTrack()},1000);
-  setupPages();setupMedia();
-  document.querySelectorAll('.dev, .social').forEach(enableTilt);
-  countView().then(value=>$('#views').textContent=value.toLocaleString('en-US')).catch(()=>$('.views').title='View count unavailable');
-  poll(async()=>{try{renderPresence(await getPresence())}catch{renderPresence({state:'error'})}});
-  poll(async()=>{try{renderFavorites(await getFavorites())}catch{if(!lastFavorites)$('#favorites').textContent='Favorites unavailable.'}});
+function setupVideo(video, source) {
+  if (!video || !source) return;
+
+  video.muted = true;
+  video.playsInline = true;
+
+  function syncPlayback() {
+    if (reducedMotion.matches || document.hidden) {
+      video.pause();
+      return;
+    }
+
+    if (!video.paused) return;
+    video.play().catch(error => {
+      if (error.name !== 'AbortError') {
+        console.warn('Não foi possível reproduzir o vídeo de fundo:', error);
+      }
+    });
+  }
+
+  video.addEventListener('error', () => {
+    console.error('Erro ao carregar o vídeo de fundo:', video.error);
+  });
+  video.addEventListener('canplay', syncPlayback);
+  reducedMotion.addEventListener('change', syncPlayback);
+  document.addEventListener('visibilitychange', syncPlayback);
+
+  video.src = source;
+  syncPlayback();
 }
-start().catch(() => { $('#app').textContent = 'Could not load the page.'; });
+
+function setupAudio(audio, source) {
+  if (!audio || !source) return;
+
+  function removeUnlockListeners() {
+    document.removeEventListener('pointerdown', unlock);
+    document.removeEventListener('keydown', unlock);
+  }
+
+  function unlock() {
+    // A tentativa precisa acontecer durante o gesto para respeitar o autoplay.
+    audio.play().then(removeUnlockListeners).catch(() => {});
+  }
+
+  audio.volume = 0.28;
+  audio.addEventListener('error', removeUnlockListeners, { once: true });
+
+  document.addEventListener('pointerdown', unlock);
+  document.addEventListener('keydown', unlock);
+  audio.src = source;
+  unlock();
+}
+
+async function renderViewCount(counter, wrapper) {
+  try {
+    const value = await countView();
+    counter.textContent = value.toLocaleString('en-US');
+  } catch {
+    if (wrapper) wrapper.title = 'View count unavailable';
+  }
+}
+
+async function start(app) {
+  const response = await fetch('./page.html');
+  if (!response.ok) throw new Error('Page unavailable');
+
+  app.innerHTML = await response.text();
+
+  for (const node of document.querySelectorAll('[data-icon]')) {
+    const svg = createIcon(node.dataset.icon);
+    node.replaceChildren(...(svg ? [svg] : []));
+  }
+
+  renderProfile(select('#socials'), select('#notice'));
+
+  const updateClocks = setupClocks({
+    brTime: select('#br-time'),
+    localTime: select('#local-time'),
+    date: select('#date'),
+    difference: select('#diff'),
+  });
+  const presence = setupPresence(select('#presence'));
+  const favorites = setupFavorites(select('#favorites'));
+
+  function tick() {
+    if (document.hidden) return;
+
+    const now = new Date();
+    updateClocks(now);
+    presence.updateProgress(now.getTime());
+  }
+
+  tick();
+  setInterval(tick, TICK_INTERVAL_MS);
+  document.addEventListener('visibilitychange', tick);
+
+  setupPages(select('#pages'));
+  setupVideo(select('#landscape'), profile.backgroundVideo);
+  setupAudio(select('#ambience'), profile.backgroundAudio);
+  document.querySelectorAll('.dev, .social').forEach(enableTilt);
+
+  void renderViewCount(select('#views'), select('.views'));
+  poll(getPresence, presence.render, () => presence.render({ state: 'error' }));
+  poll(getFavorites, favorites.render, favorites.showError);
+  app.setAttribute('aria-busy', 'false');
+}
+
+const app = select('#app');
+if (app) {
+  start(app).catch(error => {
+    console.error('Could not initialize the page:', error);
+    app.textContent = 'Could not load the page.';
+    app.setAttribute('aria-busy', 'false');
+  });
+}
