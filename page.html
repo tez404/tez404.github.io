@@ -1,0 +1,46 @@
+// Tez
+<video id="landscape" muted loop playsinline aria-hidden="true"></video>
+<div class="shade" aria-hidden="true"></div>
+<audio id="ambience" loop preload="none"></audio>
+<div class="views" title="Page views"><i data-icon="eye"></i><span id="views">—</span></div>
+
+<main id="pages">
+  <section class="screen" id="perfil" aria-labelledby="name">
+    <div class="profile">
+      <div class="name-line">
+        <h1 id="name" data-nick></h1>
+        <span class="dev" aria-label="Developer"><span aria-hidden="true">DEV</span></span>
+      </div>
+      <nav class="socials" aria-label="Social links" id="socials"></nav>
+      <div class="clock-area">
+        <div>
+          <time id="br-time" aria-label="Brasilia time"></time>
+          <span id="date"></span>
+          <p class="local">Your time <strong id="local-time"></strong> <span id="diff"></span></p>
+        </div>
+        <div class="zone-meta">
+          <span class="location" tabindex="0" aria-describedby="location-hint">
+            -15.79899 -47.86073
+            <span class="location-hint" role="tooltip" id="location-hint">Location</span>
+          </span>
+          <span class="zone" title="Brasilia time"><i data-icon="clock"></i> Timezone</span>
+        </div>
+      </div>
+    </div>
+  <a class="scroll-hint down" href="#musica" aria-label="Scroll down">scroll</a></section>
+
+  <section class="screen" id="musica" aria-labelledby="music-title">
+    <div class="music">
+      <h2 id="music-title"><span class="prompt" aria-hidden="true">&gt;</span> Activity</h2>
+      <div id="presence" class="presence"></div>
+      <div class="favorites-head"><h3><span class="prompt" aria-hidden="true">&gt;</span> Favorites</h3></div>
+      <div class="favorites" id="favorites"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="dots" aria-label="Sections">
+  <a href="#perfil" aria-label="Profile" aria-current="page"></a>
+  <a href="#musica" aria-label="Music and activity"></a>
+</nav>
+<div id="notice" role="status" hidden></div>

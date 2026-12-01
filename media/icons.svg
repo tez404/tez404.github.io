@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Redes sociais -->
+  <symbol id="discord" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M20.3 4.4a19 19 0 0 0-4.7-1.5l-.6 1.3a17.8 17.8 0 0 0-6 0l-.6-1.3a19 19 0 0 0-4.7 1.5C.8 8.8.1 13 .4 17.1a18.9 18.9 0 0 0 5.8 3l1.2-1.9a12 12 0 0 1-1.9-.9l.5-.4a14.5 14.5 0 0 0 12 0l.5.4a12 12 0 0 1-1.9.9l1.2 1.9a18.9 18.9 0 0 0 5.8-3c.4-4.7-.9-8.8-3.3-12.7ZM8.3 14.8c-1 0-1.8-.9-1.8-2.1s.8-2.1 1.8-2.1 1.8.9 1.8 2.1-.8 2.1-1.8 2.1Zm7.4 0c-1 0-1.8-.9-1.8-2.1s.8-2.1 1.8-2.1 1.8.9 1.8 2.1-.8 2.1-1.8 2.1Z"/>
+  </symbol>
+  <symbol id="x" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-5-7.6L5.3 22H2.1l8.3-9.5L.8 2h6.5l4.8 6.8L18.9 2Zm-1.2 18.1h1.8L6.4 3.8H4.5l13.2 16.3Z"/>
+  </symbol>
+  <symbol id="telegram" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M21.7 3.1c.8-.3 1.4.2 1.2 1.2l-3.3 16c-.2 1.1-.9 1.4-1.9.9l-5.1-3.8-2.5 2.4c-.3.3-.5.5-1 .5l.3-5.3L19 6.3c.4-.4-.1-.6-.6-.3L6.5 13.5l-5.1-1.6c-1.1-.3-1.1-1.1.2-1.6L21.7 3.1Z"/>
+  </symbol>
+  <symbol id="github" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.5 21.6c.6.1.8-.3.8-.6v-2.1c-3.1.7-3.8-1.3-3.8-1.3-.5-1.3-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 1.7 2.6 1.2 3.2.9.1-.7.4-1.2.7-1.5-2.5-.3-5.1-1.2-5.1-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.4.1-2.9 0 0 .9-.3 3.1 1.1a10.7 10.7 0 0 1 5.6 0c2.2-1.4 3.1-1.1 3.1-1.1.6 1.5.2 2.6.1 2.9.7.8 1.1 1.8 1.1 3 0 4.3-2.6 5.2-5.1 5.5.4.4.8 1 .8 2v3.2c0 .3.2.7.8.6A11.1 11.1 0 0 0 12 .9Z"/>
+  </symbol>
+  <symbol id="steam" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 .7A11.3 11.3 0 0 0 .8 10.9l6.1 2.5a3.4 3.4 0 0 1 1.9-.5l2.8-4.1v-.1a4.4 4.4 0 1 1 4.4 4.4h-.1l-4 2.9a3.5 3.5 0 0 1-6.9.9L1.4 15.4A11.3 11.3 0 1 0 12 .7Zm-5.9 16.6a2.6 2.6 0 1 0 1.4-3.2l1.7.7a1.9 1.9 0 0 1-1.5 3.5l-1.6-.7v-.3ZM16 5.8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0 .7a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6Z"/>
+  </symbol>
+  <symbol id="roblox" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-rule="evenodd" d="m5.2.2 18.6 5-5 18.6-18.6-5L5.2.2Zm5 8.8L9 13.8l4.8 1.2 1.2-4.8L10.2 9Z"/>
+  </symbol>
+  <symbol id="spotify" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-rule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM5.9 7.7c3.8-1.2 9-1 12.5.9a1 1 0 1 1-1 1.8c-3-1.7-7.6-1.9-10.9-.8a1 1 0 1 1-.6-1.9Zm.8 4c3.5-1 7.5-.7 10.5 1a.85.85 0 1 1-.8 1.5c-2.7-1.5-6.2-1.7-9.2-.8a.88.88 0 1 1-.5-1.7Zm.6 3.7c3-.8 6.3-.5 8.8 1a.75.75 0 0 1-.8 1.3c-2.2-1.3-5.1-1.5-7.6-.8a.78.78 0 0 1-.4-1.5Z"/>
+  </symbol>
+  <!-- Interface -->
+  <symbol id="eye" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></g>
+  </symbol>
+  <symbol id="clock" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/></g>
+  </symbol>
+  <symbol id="code" viewBox="0 0 24 24">
+    <path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="globe" viewBox="0 0 24 24">
+    <g stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.2" ry="9"/><path d="M3 12h18"/></g>
+  </symbol>
+  <symbol id="chevron" viewBox="0 0 24 24">
+    <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="headphones" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 15v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="4.5" height="8" rx="2"/><rect x="16.5" y="12" width="4.5" height="8" rx="2"/></g>
+  </symbol>
+  <symbol id="disc" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.2"/><path d="M6 11a6.3 6.3 0 0 1 5-5m2 12a6.3 6.3 0 0 0 5-5"/></g>
+  </symbol>
+  <symbol id="gamepad" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7h8c2 0 3.4 1.4 4 3.4l1.3 4.7c.6 2.3-1.6 3.5-3.2 2l-2.5-2.3H8.4l-2.5 2.3c-1.6 1.5-3.8.3-3.2-2L4 10.4C4.6 8.4 6 7 8 7Z"/><path d="M8 9.5v4m-2-2h4m5.5 0h.01m2.5 0h.01"/></g></symbol>
+</svg>
