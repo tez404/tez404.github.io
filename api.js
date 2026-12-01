@@ -1,7 +1,7 @@
 // Tez
 export const profile = {
   nickname: 'Tez',
-  backgroundVideo: './media/BKGD.mp4',
+  backgroundVideo: './media/bkgd.mp4',
   discordId: '1576240611005173982',
   socials: { Discord: 'https://discord.com/users/1576240611005173982', X: 'https://x.com/tez_wtf', Telegram: 'https://t.me/userx14', GitHub: 'https://github.com/tez404', Steam: 'https://steamcommunity.com/id/tez404/', Roblox: 'https://www.roblox.com/pt/users/9656477794/profile', Spotify: 'https://open.spotify.com/user/31lvmj4535fahtes6ullqwspcdby' },
   favoritesUrl: './favorites.json'
